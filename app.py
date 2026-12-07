@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -71,8 +72,8 @@ h1,h2,h3 {letter-spacing:-.02em}
 
 with st.sidebar:
     st.title("🏠 Navigasi Analisis")
-    st.caption("Unggah dataset untuk menjalankan seluruh modul.")
-    uploaded = st.file_uploader("Unggah dataset House.csv", type=["csv"])
+    st.caption("Dataset bawaan otomatis dimuat. Unggah CSV lain jika ingin mengganti data.")
+    uploaded = st.file_uploader("Unggah dataset CSV lain (Opsional)", type=["csv"])
     st.divider()
     st.markdown("**Modul tersedia**")
     st.markdown("1. Dataset, missing value & peta")
@@ -82,20 +83,19 @@ with st.sidebar:
     st.markdown("5. Algoritma + PCA")
     st.markdown("6. PCA + K-Means & elbow")
 
-if uploaded is None:
-    st.info("Silakan unggah file **House.csv** melalui panel di sebelah kiri untuk memulai analisis.")
-    st.subheader("Isi project")
-    cols = st.columns(4)
-    for col, title, desc in zip(cols,
-        ["Dataset", "Modeling", "Peta", "Missing value"],
-        ["Eksplorasi dan ringkasan kualitas data", "Latih dan evaluasi classifier", "Lihat sebaran koordinat housing", "Bandingkan kondisi sebelum dan sesudah imputasi"]):
-        with col:
-            st.markdown(f'<div class="metric-card"><h3>{title}</h3><p class="small-note">{desc}</p></div>', unsafe_allow_html=True)
-    st.warning("Dataset tidak disertakan dalam empat notebook. Aplikasi ini membaca CSV yang kamu unggah; tidak lagi membutuhkan Google Drive atau Google Colab.")
-    st.stop()
-
 try:
-    df = pd.read_csv(uploaded)
+    if uploaded is not None:
+        df = pd.read_csv(uploaded)
+        sumber_data = uploaded.name
+    elif os.path.exists("housing.csv"):
+        df = pd.read_csv("housing.csv")
+        sumber_data = "housing.csv (bawaan)"
+    elif os.path.exists("House.csv"):
+        df = pd.read_csv("House.csv")
+        sumber_data = "House.csv (bawaan)"
+    else:
+        st.info("Silakan unggah file CSV melalui panel di sebelah kiri untuk memulai analisis.")
+        st.stop()
     df.columns = df.columns.str.strip()
 except Exception as e:
     st.error(f"CSV tidak dapat dibaca: {e}")
@@ -105,7 +105,7 @@ if df.empty:
     st.error("Dataset kosong.")
     st.stop()
 
-st.success(f"Dataset berhasil dimuat: {len(df):,} baris × {len(df.columns)} kolom.")
+st.success(f"Dataset **{sumber_data}** berhasil dimuat: {len(df):,} baris × {len(df.columns)} kolom.")
 tabs = st.tabs(["📊 Dataset", "🧠 Modeling", "🌲 Random Forest", "🛡️ Data Leakage", "🤖 3 Algoritma + PCA", "🧭 PCA + K-Means"])
 
 # ---------------- DATASET ----------------
